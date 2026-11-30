@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+  <title>Championship Melt | Wrestling-Themed Gourmet Grilled Cheese | East Providence, RI</title>
+  <link rel="preload" as="image" href="assets/seq/sheet_00.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Oswald:wght@400;500;600;700&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cheese: #f1b73f;
+      --cheese-deep: #e09418;
+      --cheese-dark: #c47a0e;
+      --cream: #faf1d0;
+      --cream-2: #f3e6b8;
+      --sky: #3ba4e0;
+      --sky-dark: #1e7ab8;
+      --sky-light: #8eccee;
+      --gold: #f0c83a;
+      --gold-deep: #c9a227;
+      --navy: #0c1a28;
+      --ink: #161410;
+      --muted: #5c5346;
+      --card: #7ebfe8;
+      --purple: #6b2b8a;
+      --pink: #e85aa0;
+      --white: #fffdf6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: Nunito, system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--navy);
+      line-height: 1.55;
+      touch-action: pan-y;
+    }
+    img { max-width: 100%; display: block; }
+    a { color: inherit; }
+    .wrap { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+    .kicker {
+      font-family: Oswald, sans-serif;
+      font-weight: 600;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      font-size: .78rem;
+      color: var(--sky-dark);
+    }
+    .display {
+      font-family: Anton, sans-serif;
+      font-weight: 400;
+      letter-spacing: .02em;
+      line-height: .95;
+      text-transform: uppercase;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+      background: var(--navy);
+      color: var(--gold);
+      font-family: Oswald, sans-serif;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      padding: .85rem 1.25rem;
+      border-radius: 4px;
+      border: 2px solid var(--navy);
+      transition: background .2s, color .2s, transform .2s;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--sky-dark); border-color: var(--sky-dark); color: #fff; }
+    .btn-gold {
+      background: var(--navy);
+      color: var(--cheese);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--navy);
+      border-color: var(--navy);
+    }
+    .btn-ghost:hover { background: var(--navy); color: var(--cheese); }
+    .checker {
+      height: 16px;
+      background: repeating-conic-gradient(#e2c04a 0% 25%, #f7efd2 0% 50%) 50% / 16px 16px;
+      border-top: 1px solid rgba(0,0,0,.08);
+      border-bottom: 1px solid rgba(0,0,0,.08);
+    }
+
+    /* ===== SLAM HERO ===== */
+    .slam {
+      height: 420svh;
+      position: relative;
+      background: #05070c;
+    }
+    .slam-sticky {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: hidden;
+      background: #05070c;
+    }
+    .slam-stage {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #slam-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+      display: block;
+    }
+    @supports not (height: 100svh) {
+      .slam { height: 420vh; }
+      .slam-sticky, .slam.is-static { height: 100vh; }
+    }
+    .slam-blur {
+      position: absolute;
+      inset: -12%;
+      width: 124%;
+      height: 124%;
+      object-fit: cover;
+      filter: blur(28px) saturate(1.15) brightness(.72);
+      transform: scale(1.08);
+      z-index: 0;
+      pointer-events: none;
+    }
+    #slam-canvas,
+    .slam-poster {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center center;
+      z-index: 2;
+      background: transparent;
+    }
+    .slam-poster { z-index: 1; pointer-events: none; }
+    @media (max-aspect-ratio: 3/4) {
+      .slam-poster {
+        object-fit: cover;
+        object-position: center 48%;
+      }
+    }
+    .slam-cheese {
+      position: absolute; inset: -8%;
+      z-index: 3;
+      background: var(--cheese);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .slam-ui {
+      position: absolute; inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      transition: opacity .2s linear;
+    }
+    .slam-logo {
+      position: absolute;
+      top: max(16px, env(safe-area-inset-top));
+      left: 16px;
+      width: 96px; height: 96px;
+      border-radius: 50%;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,.45));
+      clip-path: circle(49%);
+    }
+    .scroll-cue {
+      position: absolute;
+      left: 50%;
+      bottom: max(80px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      color: var(--cheese);
+      background: rgba(12,26,40,.88);
+      border: 2px solid var(--cheese);
+      font-family: Oswald, sans-serif;
+      font-weight: 600;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      font-size: .78rem;
+      padding: .5rem 1rem .45rem;
+      border-radius: 999px;
+      display: flex; flex-direction: row; align-items: center; gap: 8px;
+      z-index: 5;
+      bottom: 80px;
+    }
+    .scroll-cue i {
+      width: 8px; height: 8px;
+      border-right: 2px solid var(--cheese);
+      border-bottom: 2px solid var(--cheese);
+      transform: rotate(45deg) translateY(-2px);
+      animation: cuebob 1.4s ease-in-out infinite;
+    }
+    @keyframes cuebob {
+      0%, 100% { transform: rotate(45deg) translateY(-2px); opacity: .7; }
+      50% { transform: rotate(45deg) translateY(3px); opacity: 1; }
+    }
+    .slam.is-static { height: 100svh; }
+    .slam.is-static .scroll-cue { display: none; }
+
+    /* ===== SITE (cheese landing into cream) ===== */
+    .site { background: var(--cheese); color: var(--navy); position: relative; }
+
+    header.topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--cheese);
+      border-bottom: 2px solid rgba(12,26,40,.12);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; padding: 8px 0;
+    }
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--navy);
+    }
+    .nav-brand img {
+      width: 58px; height: 58px; border-radius: 50%;
+      clip-path: circle(49%);
+    }
+    .nav-brand span {
+      font-family: Anton, sans-serif;
+      font-size: 1.45rem;
+      letter-spacing: .04em;
+      line-height: .9;
+    }
+    .nav-brand em {
+      display: block;
+      font-family: Oswald, sans-serif;
+      font-style: normal;
+      font-weight: 500;
+      font-size: .65rem;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--navy);
+      opacity: .75;
+    }
+    .nav ul { display: flex; gap: 1.15rem; list-style: none; flex-wrap: wrap; }
+    .nav ul a {
+      font-family: Oswald, sans-serif;
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      font-size: .82rem;
+      text-decoration: none;
+    }
+    .nav ul a:hover { color: var(--sky-dark); }
+    .nav .btn { padding: .65rem 1rem; font-size: .8rem; }
+    #nav-toggle { display: none; }
+    .hamburger {
+      display: none;
+      background: none; border: 0; font-size: 1.6rem;
+      cursor: pointer; color: var(--navy); line-height: 1;
+      width: 44px; height: 44px;
+      align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .btn-mobile-book { display: none; }
+    .btn { min-height: 44px; }
+
+    .intro { padding: 28px 0 12px; }
+    .intro-grid {
+      display: grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .intro h1 {
+      font-family: Anton, sans-serif;
+      font-size: clamp(3.2rem, 8vw, 6.4rem);
+      line-height: .88;
+      letter-spacing: .01em;
+      text-transform: uppercase;
+      margin: .25rem 0 .6rem;
+    }
+    .intro h1 span { color: var(--sky-dark); display: block; }
+    .intro .lead {
+      font-size: 1.12rem;
+      max-width: 38rem;
+      margin-bottom: 1.2rem;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 1.2rem; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      font-family: Oswald, sans-serif;
+      font-size: .72rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      background: var(--navy);
+      color: var(--cheese);
+      padding: .35rem .65rem;
+      border-radius: 2px;
+    }
+    .badge-light {
+      background: transparent;
+      color: var(--navy);
+      border: 2px solid var(--navy);
+    }
+    .intro-art {
+      position: relative;
+    }
+    .intro-art img {
+      width: 100%;
+      border-radius: 8px;
+      box-shadow: 8px 8px 0 var(--navy);
+      border: 3px solid var(--navy);
+    }
+
+    .drip-break {
+      position: relative;
+      height: 120px;
+      margin-bottom: -1px;
+      overflow: hidden;
+      background: var(--cheese);
+    }
+    .drip-break svg { display: block; width: 100%; height: 100%; }
+
+    .cream-body { background: var(--cream); color: var(--ink); }
+
+    section { padding: 72px 0; scroll-margin-top: 76px; }
+    .section-title {
+      font-family: Anton, sans-serif;
+      font-size: clamp(2.4rem, 5.5vw, 4rem);
+      letter-spacing: .02em;
+      text-transform: uppercase;
+      line-height: .92;
+      margin: .2rem 0 1rem;
+    }
+    .section-title span { color: var(--sky-dark); }
+    .sub { max-width: 42rem; color: var(--muted); margin-bottom: 1.6rem; }
+
+    /* Fight card */
+    .card-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
+    .bouts {
+      display: grid;
+      gap: 14px;
+    }
+    .bout {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px 18px;
+      align-items: center;
+      background: var(--card);
+      color: var(--navy);
+      padding: 18px 20px;
+      border-radius: 18px;
+      border: 3px solid var(--navy);
+      box-shadow: 4px 4px 0 var(--navy);
+      position: relative;
+    }
+    .bout-num {
+      font-family: Anton, sans-serif;
+      font-size: 2rem;
+      color: var(--navy);
+      opacity: .28;
+      min-width: 2.2rem;
+      line-height: 1;
+    }
+    .bout h3 {
+      font-family: Oswald, sans-serif;
+      font-size: 1.45rem;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .bout p { margin: 0; font-size: .98rem; }
+    .price {
+      font-family: Anton, sans-serif;
+      font-size: 2.15rem;
+      letter-spacing: .02em;
+      line-height: 1;
+      color: var(--navy);
+    }
+    .add-ons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .add-ons .bout { background: var(--cream-2); }
+    .menu-note {
+      margin-top: 1.1rem;
+      font-size: .9rem;
+      color: var(--muted);
+    }
+
+    /* Specials */
+    #specials { padding-top: 24px; }
+    .specials-grid {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .guest {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 14px 0;
+      border-bottom: 2px dashed rgba(12,26,40,.2);
+    }
+    .guest:first-of-type { border-top: 2px dashed rgba(12,26,40,.2); }
+    .guest h3 {
+      font-family: Oswald, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      font-size: 1.2rem;
+    }
+    .guest p { font-size: .92rem; color: var(--muted); }
+    .guest .price { font-size: 1.7rem; }
+    .plus { font-size: .85rem; color: var(--sky-dark); font-weight: 700; }
+    .board-shot {
+      border: 3px solid var(--navy);
+      border-radius: 8px;
+      box-shadow: 6px 6px 0 var(--navy);
+      overflow: hidden;
+      background: #111;
+    }
+    .board-shot img { width: 100%; height: auto; }
+    .board-cap {
+      font-size: .82rem;
+      color: var(--muted);
+      margin-top: .6rem;
+    }
+
+    /* Treats */
+    #treats {
+      background: linear-gradient(180deg, #1a0a24 0%, #3a1458 50%, #1a0a24 100%);
+      color: #fff;
+      position: relative;
+    }
+    #treats .kicker { color: #f4a5ce; }
+    #treats .section-title span { color: #f4a5ce; }
+    #treats .sub { color: #e8d4f2; }
+    .treats-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .treats-logo {
+      width: min(320px, 100%);
+      background: #8ec6ea;
+      border-radius: 16px;
+      border: 3px solid #f0c83a;
+      padding: 10px;
+    }
+    .treat-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255,255,255,.18);
+      font-family: Oswald, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      font-size: 1.25rem;
+    }
+    .treat-row span { font-family: Anton, sans-serif; font-size: 1.8rem; color: #f0c83a; }
+
+    /* Story */
+    .story-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      align-items: center;
+    }
+    .story-grid p { margin-bottom: .9rem; }
+    .facts { display: grid; gap: 10px; margin-top: 8px; }
+    .fact {
+      background: #fff;
+      border-left: 6px solid var(--sky);
+      padding: 10px 14px;
+      box-shadow: 3px 3px 0 var(--navy);
+    }
+    .fact b { font-family: Oswald, sans-serif; text-transform: uppercase; letter-spacing: .06em; display: block; font-size: .85rem; }
+    .story-art img {
+      width: 100%;
+      border: 3px solid var(--navy);
+      border-radius: 8px;
+      box-shadow: 8px 8px 0 var(--navy);
+    }
+
+    /* Gallery */
+    #the-truck { background: var(--navy); color: var(--cream); }
+    #the-truck .kicker { color: var(--cheese); }
+    #the-truck .section-title span { color: var(--cheese); }
+    #the-truck .sub { color: #c7c0b0; }
+    .gallery {
+      display: grid;
+      grid-template-columns: 1.3fr .7fr;
+      gap: 14px;
+    }
+    .gallery-main, .gallery-side img, .gallery figure {
+      border: 3px solid var(--cheese);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #000;
+    }
+    .gallery { align-items: stretch; }
+    .gallery-main { min-height: 420px; }
+    .gallery-main img { width: 100%; height: 100%; object-fit: cover; object-position: center 70%; }
+    .gallery-side img { width: 100%; height: 160px; object-fit: cover; object-position: center 40%; }
+    .gallery-side figure:first-child img { height: 260px; object-position: center 62%; }
+    .gallery-side figure:nth-child(2) img { object-position: center 70%; height: 180px; }
+    .gallery img { width: 100%; height: 100%; object-fit: cover; }
+    .gallery-side { display: grid; gap: 14px; }
+    .photo-call {
+      background: var(--cheese);
+      color: var(--navy);
+      padding: 16px;
+      border-radius: 6px;
+      font-family: Oswald, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* Find */
+    .socials { display: flex; flex-wrap: wrap; gap: 10px; }
+    .socials a {
+      display: inline-flex; align-items: center;
+      background: var(--navy);
+      color: var(--cheese);
+      text-decoration: none;
+      font-family: Oswald, sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: .7rem 1rem;
+      border-radius: 4px;
+      min-height: 44px;
+    }
+    .socials a:hover { background: var(--sky-dark); color: #fff; }
+
+    /* Reviews */
+    .quotes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    blockquote.quote {
+      background: #fff;
+      border: 3px solid var(--navy);
+      box-shadow: 5px 5px 0 var(--sky);
+      padding: 22px 20px 18px;
+      font-size: 1rem;
+    }
+    blockquote.quote p { margin-bottom: .8rem; }
+    blockquote.quote footer {
+      font-family: Oswald, sans-serif;
+      font-size: .82rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--sky-dark);
+    }
+
+    /* Book */
+    #book { background: var(--navy); color: var(--cream); }
+    #book .kicker { color: var(--cheese); }
+    #book .section-title { color: #fff; }
+    #book .section-title span { color: var(--cheese); }
+    #book .sub { color: #c7c0b0; }
+    .book-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      align-items: start;
+    }
+    .contact-list { list-style: none; margin: 1rem 0 1.2rem; }
+    .contact-list li { padding: .3rem 0; }
+    .contact-list a { color: var(--cheese); }
+    .panel {
+      background: var(--cream);
+      color: var(--ink);
+      padding: 24px;
+      border: 3px solid var(--cheese);
+      border-radius: 8px;
+    }
+    .panel h3 {
+      font-family: Anton, sans-serif;
+      font-size: 1.8rem;
+      text-transform: uppercase;
+      margin-bottom: .8rem;
+    }
+    form label {
+      display: block;
+      font-family: Oswald, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-size: .75rem;
+      margin: .6rem 0 .25rem;
+    }
+    form input, form textarea {
+      width: 100%;
+      padding: .75rem .75rem;
+      border: 2px solid var(--navy);
+      border-radius: 4px;
+      font: inherit;
+      font-size: 16px;
+      line-height: 1.3;
+      min-height: 44px;
+      background: #fff;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    form textarea { min-height: 120px; }
+    form .btn { margin-top: 12px; width: 100%; min-height: 48px; }
+    .form-note { font-size: .82rem; color: var(--muted); margin-top: .6rem; }
+    #form-confirm {
+      background: var(--navy);
+      color: var(--cheese);
+      padding: .75rem .9rem;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    #form-confirm[hidden] { display: none; }
+    .form-note a { color: var(--sky-dark); }
+
+    footer.site-foot {
+      background: #070b10;
+      color: #c7c0b0;
+      padding: 28px 0;
+      font-size: .9rem;
+    }
+    .foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: end; }
+    .foot strong {
+      color: var(--cheese);
+      font-family: Anton, sans-serif;
+      font-size: 1.4rem;
+      letter-spacing: .06em;
+      display: block;
+    }
+    .concept {
+      font-family: Oswald, sans-serif;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      font-size: .75rem;
+      color: var(--cheese);
+    }
+
+    @media (max-width: 860px) {
+      .intro-grid, .specials-grid, .story-grid, .book-grid, .treats-grid, .gallery, .quotes, .add-ons {
+        grid-template-columns: 1fr;
+      }
+      .hamburger { display: flex; }
+      .nav nav {
+        display: none;
+        position: absolute;
+        top: 100%; left: 0; right: 0;
+        background: var(--cheese);
+        border-bottom: 2px solid var(--navy);
+        padding: 8px 20px 16px;
+        z-index: 60;
+        box-shadow: 0 10px 24px rgba(12,26,40,.18);
+      }
+      .nav nav ul { flex-direction: column; gap: 0; }
+      .nav nav ul a {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 10px 4px;
+      }
+      .btn-mobile-book { display: inline-flex; width: 100%; margin-top: 10px; }
+      #nav-toggle:checked ~ nav { display: block; }
+      .nav .btn-desk { display: none; }
+      .intro h1 { font-size: 3.2rem; }
+      header.topbar { position: sticky; }
+      .nav { position: relative; }
+      .bout { grid-template-columns: auto 1fr; }
+      .bout .price { grid-column: 2; }
+      .slam-logo { width: 76px; height: 76px; }
+      .scroll-cue { bottom: max(72px, calc(env(safe-area-inset-bottom) + 24px)); font-size: .72rem; }
+      .hero-actions .btn { flex: 1 1 auto; }
+      .wrap { width: min(1120px, calc(100% - 28px)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .scroll-cue i { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <section class="slam" id="slam" aria-label="Championship Melt ring animation">
+    <div class="slam-sticky">
+      <div class="slam-stage">
+        <img class="slam-blur" src="assets/poster.svg" alt="" aria-hidden="true" />
+        <img class="slam-poster" src="assets/poster.svg" alt="A luchador champion faces a glowing grilled cheese in the center of a wrestling ring." />
+        <canvas id="slam-canvas" width="512" height="512" aria-hidden="true"></canvas>
+        <div class="slam-cheese" aria-hidden="true"></div>
+      </div>
+      <div class="slam-ui">
+        <img class="slam-logo" src="assets/logo.svg" alt="Championship Melt logo" />
+        <div class="scroll-cue">Scroll to slam<i></i></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="site">
+    <header class="topbar">
+      <div class="wrap nav">
+        <a class="nav-brand" href="#slam">
+          <img src="assets/logo.svg" alt="" />
+          <span>Championship Melt<em>East Providence, RI</em></span>
+        </a>
+        <input type="checkbox" id="nav-toggle" />
+        <label class="hamburger" for="nav-toggle" aria-label="Open menu">☰</label>
+        <nav>
+          <ul>
+            <li><a href="#card">The Card</a></li>
+            <li><a href="#treats">Treats</a></li>
+            <li><a href="#story">The Champ</a></li>
+            <li><a href="#the-truck">The Truck</a></li>
+            <li><a href="#find">Find Us</a></li>
+            <li><a href="#book">Book the Champ</a></li>
+          </ul>
+          <a class="btn btn-mobile-book" href="tel:+14018625035">Book Us: 401-862-5035</a>
+        </nav>
+        <a class="btn btn-desk" href="tel:+14018625035">Book Us: 401-862-5035</a>
+      </div>
+    </header>
+
+    <section class="intro">
+      <div class="wrap intro-grid">
+        <div>
+          <p class="kicker">Beyond Wrestling presents</p>
+          <h1>The Champ <span>has landed.</span></h1>
+          <p class="lead">The only wrestling-themed gourmet grilled cheese food truck in the world — family recipes, slammed between two slices of buttery toasted hearty white bread, and served with championship energy from East Providence, Rhode Island.</p>
+          <div class="hero-actions">
+            <a class="btn" href="tel:+14018625035">Call 401-862-5035</a>
+            <a class="btn btn-ghost" href="#book">Book the Champ</a>
+          </div>
+          <div class="badges">
+            <span class="badge">2025 Motif Favorite Grilled Cheese</span>
+            <span class="badge badge-light">Est. September 2014</span>
+            <span class="badge badge-light">Vegan, GF &amp; dairy-free on request</span>
+          </div>
+        </div>
+        <div class="intro-art">
+          <img src="assets/photos/truck-side.svg" alt="The Championship Melt truck, yellow and teal with cheese drips, a wrestling ring on the service window, and Book Us: 401-862-5035 on the hood." />
+        </div>
+      </div>
+    </section>
+
+    <div class="drip-break" aria-hidden="true">
+      <svg viewBox="0 0 1440 140" preserveAspectRatio="none">
+        <path fill="#faf1d0" d="M0,140 H1440 V16 L1412.0,16 C 1406.5,23.0 1401.9,61.2 1389.0,74.0 C 1376.1,61.2 1371.5,23.0 1366.0,16.0 L1324.0,16 C 1315.6,28.2 1308.6,95.6 1289.0,118.0 C 1269.4,95.6 1262.4,28.2 1254.0,16.0 L1218.0,16 C 1213.4,21.3 1209.6,50.3 1199.0,60.0 C 1188.4,50.3 1184.6,21.3 1180.0,16.0 L1130.0,16 C 1119.4,30.9 1110.6,112.7 1086.0,140.0 C 1061.4,112.7 1052.6,30.9 1042.0,16.0 L1012.0,16 C 1005.8,24.4 1000.6,70.6 986.0,86.0 C 971.4,70.6 966.2,24.4 960.0,16.0 L916.0,16 C 911.2,20.8 907.2,47.2 896.0,56.0 C 884.8,47.2 880.8,20.8 876.0,16.0 L850.0,16 C 838.5,30.2 828.9,108.0 802.0,134.0 C 775.1,108.0 765.5,30.2 754.0,16.0 L714.0,16 C 708.2,23.4 703.4,64.4 690.0,78.0 C 676.6,64.4 671.8,23.4 666.0,16.0 L632.0,16 C 624.3,26.8 617.9,86.2 600.0,106.0 C 582.1,86.2 575.7,26.8 568.0,16.0 L520.0,16 C 515.7,20.6 512.1,45.6 502.0,54.0 C 491.9,45.6 488.3,20.6 484.0,16.0 L462.0,16 C 452.4,29.2 444.4,101.8 422.0,126.0 C 399.6,101.8 391.6,29.2 382.0,16.0 L344.0,16 C 337.5,24.9 332.1,73.7 317.0,90.0 C 301.9,73.7 296.5,24.9 290.0,16.0 L246.0,16 C 241.0,21.8 236.8,53.4 225.0,64.0 C 213.2,53.4 209.0,21.8 204.0,16.0 L174.0,16 C 165.4,27.5 158.2,90.9 138.0,112.0 C 117.8,90.9 110.6,27.5 102.0,16.0 L52.0,16 C 46.0,23.9 41.0,67.5 27.0,82.0 C 13.0,67.5 8.0,23.9 2.0,16.0 L-26.0,16 C -36.1,29.9 -44.5,106.5 -68.0,132.0 C -91.5,106.5 -99.9,29.9 -110.0,16.0 L-150.0,16 C -155.3,22.2 -159.7,56.6 -172.0,68.0 C -184.3,56.6 -188.7,22.2 -194.0,16.0 L0,16 Z"/>
+      </svg>
+    </div>
+
+    <div class="cream-body">
+      <section id="card">
+        <div class="wrap">
+          <div class="card-head">
+            <div>
+              <p class="kicker">Tonight’s title card</p>
+              <h2 class="section-title">Gourmet <span>grilled cheese.</span></h2>
+              <p class="sub">The printed Championship Melt card — the main-event melts you’ll find on the official menu, plus tag-in extras.</p>
+            </div>
+          </div>
+          <div class="bouts">
+            <article class="bout">
+              <div class="bout-num">01</div>
+              <div>
+                <h3>All American</h3>
+                <p>Land O’Lakes American</p>
+              </div>
+              <div class="price">$7</div>
+            </article>
+            <article class="bout">
+              <div class="bout-num">02</div>
+              <div>
+                <h3>Red Rooster</h3>
+                <p>Pepperjack, shredded buffalo chicken</p>
+              </div>
+              <div class="price">$12</div>
+            </article>
+            <article class="bout">
+              <div class="bout-num">03</div>
+              <div>
+                <h3>Smoking Gun</h3>
+                <p>Cheddar, BBQ pulled pork</p>
+              </div>
+              <div class="price">$12</div>
+            </article>
+          </div>
+          <div class="add-ons">
+            <article class="bout">
+              <div class="bout-num">+</div>
+              <div>
+                <h3>Add Mac &amp; Cheese</h3>
+                <p>Tag it in</p>
+              </div>
+              <div class="price">$3</div>
+            </article>
+            <article class="bout">
+              <div class="bout-num">+</div>
+              <div>
+                <h3>Add Bacon</h3>
+                <p>A heavyweight extra</p>
+              </div>
+              <div class="price">$3</div>
+            </article>
+          </div>
+          <p class="menu-note">Prices and items taken from Championship Melt’s official printed menu. The window lineup rotates — ask what’s slamming when you pull up.</p>
+        </div>
+      </section>
+
+      <div class="checker"></div>
+
+      <section id="specials">
+        <div class="wrap specials-grid">
+          <div>
+            <p class="kicker">Special guest matches</p>
+            <h2 class="section-title">From the <span>window board.</span></h2>
+            <p class="sub">A rotating card of family-recipe melts. This lineup was posted September 11 at Brickyard Wine &amp; Spirits. Tax included; all prices on that board reflected a 5% cash discount.</p>
+
+            <div class="guest">
+              <div>
+                <h3>Grilled Cheese Pepperoni Pizza</h3>
+              </div>
+              <div class="price">$16</div>
+            </div>
+            <div class="guest">
+              <div>
+                <h3>Grilled Cheese Bruschetta</h3>
+                <p class="plus">Add Parmesan crust $2</p>
+              </div>
+              <div class="price">$12</div>
+            </div>
+            <div class="guest">
+              <div>
+                <h3>Grilled Cheese Spinach Pie</h3>
+                <p class="plus">Add pepperoni $2 — owner Drew Cordeiro’s favorite, with pepperoni</p>
+              </div>
+              <div class="price">$11</div>
+            </div>
+            <div class="guest">
+              <div>
+                <h3>Grilled Cheese Perfection w/ Cooper Sharp</h3>
+                <p class="plus">Add bacon $3</p>
+              </div>
+              <div class="price">$10</div>
+            </div>
+            <div class="guest">
+              <div>
+                <h3>Holliday</h3>
+                <p>Brie, fig jam, prosciutto</p>
+              </div>
+              <div class="price">$15</div>
+            </div>
+            <div class="guest">
+              <div>
+                <h3>Carlito</h3>
+                <p>Cheddar, Granny Smith apple, bacon</p>
+              </div>
+              <div class="price">$13</div>
+            </div>
+            <div class="guest">
+              <div>
+                <h3>Drinks</h3>
+              </div>
+              <div class="price">$2</div>
+            </div>
+            <div class="guest">
+              <div>
+                <h3>Kids: All American</h3>
+              </div>
+              <div class="price">$7</div>
+            </div>
+            <div class="guest">
+              <div>
+                <h3>Kids: Bowl of Mac &amp; Cheese</h3>
+              </div>
+              <div class="price">$7</div>
+            </div>
+            <p class="menu-note">Please inform the truck if anyone in your party has any allergies prior to ordering. Confirm today’s card and prices at the window — specials change.</p>
+          </div>
+          <div>
+            <figure class="board-shot">
+              <img src="assets/photos/whiteboard.svg" alt="Handwritten Championship Melt window menu from the September 11 stop at Brickyard Wine and Spirits, listing grilled cheeses, specials, drinks, and a kids menu." />
+            </figure>
+            <p class="board-cap">The actual window board from Championship Melt at Brickyard Wine &amp; Spirits, Sep 11.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="treats">
+        <div class="wrap treats-grid">
+          <img class="treats-logo" src="assets/tag-team-logo.svg" alt="Tag Team Treats logo: a masked luchadora holding dessert cups, with a purple and gold banner." />
+          <div>
+            <p class="kicker">The tag partner</p>
+            <h2 class="section-title">Tag Team <span>Treats.</span></h2>
+            <p class="sub">Championship Melt’s sister dessert brand — homemade sweets riding along with the grilled cheese.</p>
+            <div class="treat-row">Cereal Treats <span>$6</span></div>
+            <div class="treat-row">Brownies <span>$6</span></div>
+            <div class="treat-row">Cheesecake Cups <span>$8</span></div>
+            <div class="treat-row">Cake Pops <span>$3</span></div>
+            <p class="menu-note" style="color:#e8d4f2">Prices from the official Tag Team Treats card.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="story">
+        <div class="wrap story-grid">
+          <div>
+            <p class="kicker">The Champ</p>
+            <h2 class="section-title">A family recipe <span>with a finishing move.</span></h2>
+            <p>Drew Cordeiro — listed as Andrew on some catering profiles — is the proud owner of Championship Melt, the wrestling-themed gourmet grilled cheese truck he has run since September 2014. He is also connected to Beyond Wrestling, which presents the truck at shows and is named alongside the business on his public listings.</p>
+            <p>The truck’s origin story is a tag-team handoff: the previous owner used to park at Beyond Wrestling events in Providence, and Drew and family took the business over when that owner changed industries. Family encouraged the leap. Drew’s first job was grill cook at a local sandwich shop, at 14.</p>
+            <p>They’ve taken family recipes passed down for generations, smothered them in gooey cheese, and slammed them between two slices of buttery, toasted hearty white bread. Local New England cheeses and fresh-baked hometown bread show up whenever possible, with “wacked out crazy combos” alongside the classics. Vegan, gluten-free, and dairy-free options — including Daiya and gluten-free bread — are available upon special request.</p>
+            <p>In September 2024, Drew celebrated the truck’s ten-year anniversary on NBC 10’s Studio10, and pointed fans to PVD Food Truck Events as a regular place to find the Champ.</p>
+            <div class="facts">
+              <div class="fact"><b>Home base</b> East Providence, serving Rhode Island and surrounding areas</div>
+              <div class="fact"><b>Owner’s favorite</b> Spinach pie grilled cheese with pepperoni</div>
+              <div class="fact"><b>Favorite catering memory</b> Rolling the truck onto a ferry that sailed around the bay in Rhode Island and Massachusetts, feeding a pediatric office</div>
+              <div class="fact"><b>Pays with</b> Visa, Mastercard, American Express, Apple Pay, Google Pay</div>
+            </div>
+          </div>
+          <div class="story-art">
+            <img src="assets/hero-champ.svg" alt="Illustrated Championship Melt luchador in a blue and gold mask and championship belt, flexing in the ring under arena lights." />
+          </div>
+        </div>
+      </section>
+
+      <section id="the-truck">
+        <div class="wrap">
+          <p class="kicker">The rig</p>
+          <h2 class="section-title">Take a photo <span>with the Champ.</span></h2>
+          <p class="sub">A yellow-and-teal truck with dripping cheese on the roofline, a wrestling ring painted on the service window, crowd silhouettes, and the Champ waiting on the side panel.</p>
+          <div class="gallery">
+            <figure class="gallery-main">
+              <img src="assets/photos/truck-parked.svg" alt="Championship Melt truck parked at dusk, with the logo, gourmet grilled cheese lettering, and Book Us phone number on the side." />
+            </figure>
+            <div class="gallery-side">
+              <figure>
+                <img src="assets/photos/champ-panel.svg" alt="Side panel of the truck: the flexing masked champ under the words Gourmet Grilled Cheese, with Take A Photo With The Champ at the bottom." />
+              </figure>
+              <figure>
+                <img src="assets/photos/truck-dusk.svg" alt="Rear three-quarter view of the Championship Melt truck at sunset in a park, service window open." />
+              </figure>
+              <p class="photo-call">Take a photo with the Champ!</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="find">
+        <div class="wrap">
+          <p class="kicker">This week’s stops</p>
+          <h2 class="section-title">Track down <span>the Champ.</span></h2>
+          <p class="sub">Championship Melt does not keep a fixed storefront schedule. Stops are announced on Facebook and Instagram, and the truck is a regular at PVD Food Truck Events and Beyond Wrestling shows. Follow the socials for where we park next — the number on the truck is the same one you call to book.</p>
+          <div class="socials">
+            <a href="https://www.facebook.com/ChampionshipMelt" target="_blank" rel="noopener">Facebook: Championship Melt</a>
+            <a href="https://www.instagram.com/champmelt" target="_blank" rel="noopener">Instagram @champmelt</a>
+            <a href="https://x.com/champmelt" target="_blank" rel="noopener">X / Twitter @champmelt</a>
+            <a href="https://www.foodtrucksin.com/championship-melt" target="_blank" rel="noopener">Food Trucks In</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="reviews" style="padding-top:24px;">
+        <div class="wrap">
+          <p class="kicker">From the crowd</p>
+          <h2 class="section-title">Reviews <span>&amp; press.</span></h2>
+          <p class="sub">Real quotes from public reviews and local TV. The window card changes, but the through-line is the same: unusual sandwiches, toasted golden bread, and a melt worth tracking down.</p>
+          <div class="quotes">
+            <blockquote class="quote">
+              <p>“I ordered the Carlito — cheddar, bacon and Granny Smith apples. The bread was thick, toasted golden and buttery. The apples gave a great crisp texture… The cheese was perfectly melted. If you’re in Providence, definitely try to track this truck!”</p>
+              <footer>Lauren R., North Providence — public review listing</footer>
+            </blockquote>
+            <blockquote class="quote">
+              <p>“I got the spinach pie — yup, a spinach pie on a grilled cheese! Opt for the pepperoni… this pepperoni was crispy like they grilled it first, then put it on your grilled cheese. Absolutely delicious.”</p>
+              <footer>Kendra N., West Warwick — public review listing</footer>
+            </blockquote>
+            <blockquote class="quote">
+              <p>“I went because I read about the peanut butter grilled cheese and had to try it. It wasn’t on their menu when I arrived and I asked and they made it for me. Who would have thought that grilled cheese, peanut butter, bacon and sriracha could be so good.”</p>
+              <footer>Heidi K., Newport — public review listing</footer>
+            </blockquote>
+          </div>
+          <p class="menu-note">Review excerpts appear on public Championship Melt listings (including Unilocal’s compilation of Yelp-style reviews). Studio10 host Mario Hilario also praised the Bleu World Order, a chicken cordon bleu–inspired melt the truck has cycled onto the card. Championship Melt was voted 2025 Motif Favorite Grilled Cheese.</p>
+        </div>
+      </section>
+    </div>
+
+    <section id="book">
+      <div class="wrap book-grid">
+        <div>
+          <p class="kicker">Hire the truck</p>
+          <h2 class="section-title">Book the <span>Champ.</span></h2>
+          <p class="sub">Weddings, corporate gatherings, birthday parties, school functions, and backyard main events — “the perfect tag team partner for any special event,” as the truck puts it. They’ve catered jobs across Rhode Island and Massachusetts, from a 350-plus guest date in Lynn to a ferry ride around the bay.</p>
+          <ul class="contact-list">
+            <li>Phone: <a href="tel:+14018625035">(401) 862-5035</a></li>
+            <li>Email: <a href="mailto:championship.melt@gmail.com">championship.melt@gmail.com</a></li>
+            <li>Facebook: <a href="https://www.facebook.com/ChampionshipMelt" target="_blank" rel="noopener">Championship Melt</a></li>
+            <li>Instagram: <a href="https://www.instagram.com/champmelt" target="_blank" rel="noopener">@champmelt</a></li>
+          </ul>
+          <p class="sub">Call or email to check a date, or send an inquiry below — it opens a message to championship.melt@gmail.com in your email app.</p>
+        </div>
+        <div class="panel">
+          <h3>Event inquiry</h3>
+          <form id="inquiry-form" action="mailto:championship.melt@gmail.com" method="post" enctype="text/plain">
+            <label for="name">Name</label>
+            <input id="name" name="name" placeholder="Your name" />
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" placeholder="you@email.com" />
+            <label for="event">Event details</label>
+            <textarea id="event" name="event" rows="4" placeholder="Date, location, guest count"></textarea>
+            <button class="btn" type="submit">Send inquiry</button>
+            <p class="form-note" id="form-confirm" hidden></p>
+            <p class="form-note">Or email <a href="mailto:championship.melt@gmail.com">championship.melt@gmail.com</a> or call <a href="tel:+14018625035">(401) 862-5035</a>.</p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-foot">
+      <div class="wrap foot">
+        <div>
+          <strong>Championship Melt</strong>
+          <p>East Providence, Rhode Island · Wrestling-themed gourmet grilled cheese</p>
+          <p>© 2026 Championship Melt. All rights reserved.</p>
+        </div>
+        <p class="concept">Concept mockup by Movin' Artists</p>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var FRAME_COUNT = 80;
+      var COLS = 8;
+      var FRAME_SIZE = 512;
+      var SHEETS = 10;
+
+      var slam = document.getElementById("slam");
+      var sticky = slam.querySelector(".slam-sticky");
+      var stage = slam.querySelector(".slam-stage");
+      var canvas = document.getElementById("slam-canvas");
+      var ctx = canvas.getContext("2d", { alpha: false });
+      var poster = slam.querySelector(".slam-poster");
+      var cheese = slam.querySelector(".slam-cheese");
+      var ui = slam.querySelector(".slam-ui");
+      var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      var form = document.getElementById("inquiry-form");
+      var confirmEl = document.getElementById("form-confirm");
+      if (form) {
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var name = (document.getElementById("name") || {}).value || "";
+          var email = (document.getElementById("email") || {}).value || "";
+          var details = (document.getElementById("event") || {}).value || "";
+          name = name.trim(); email = email.trim(); details = details.trim();
+          if (confirmEl) confirmEl.hidden = false;
+          if (!name || !email || !details) {
+            if (confirmEl) confirmEl.textContent = "Please fill in your name, email, and event details.";
+            return;
+          }
+          var subject = "Championship Melt inquiry from " + name;
+          var body = "Name: " + name + "\nEmail: " + email + "\n\nEvent details:\n" + details + "\n";
+          var href = "mailto:championship.melt@gmail.com?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+          window.location.href = href;
+          if (confirmEl) {
+            confirmEl.textContent = "Thanks, " + name + ". Your email app should open with a message to championship.melt@gmail.com. If it doesn't, email them directly or call (401) 862-5035.";
+          }
+        });
+      }
+
+      var toggle = document.getElementById("nav-toggle");
+      document.querySelectorAll(".nav nav a").forEach(function (a) {
+        a.addEventListener("click", function () {
+          if (toggle) toggle.checked = false;
+        });
+      });
+
+      if (reduced) {
+        slam.classList.add("is-static");
+        return;
+      }
+
+      var sheets = new Array(SHEETS);
+      var sheetReady = new Uint8Array(SHEETS);
+      var current = -1;
+      var raf = 0;
+      var cover = false;
+
+      function sheetSrc(i) {
+        return "assets/seq/sheet_" + String(i).padStart(2, "0") + ".svg";
+      }
+
+      function loadSheet(i, priority) {
+        if (i < 0 || i >= SHEETS || sheets[i] || sheets[i] === "loading") return;
+        sheets[i] = "loading";
+        var img = new Image();
+        img.decoding = "async";
+        try { if (priority) img.fetchPriority = "high"; } catch (e) {}
+        img.onload = function () {
+          // Rasterize the full SVG-wrapped sheet first, then crop frames from the bitmap.
+          // Source-rectangle drawImage of an SVG can be flaky in some browsers.
+          var off = document.createElement("canvas");
+          off.width = FRAME_SIZE * COLS;
+          off.height = FRAME_SIZE;
+          var octx = off.getContext("2d");
+          try {
+            octx.drawImage(img, 0, 0, off.width, off.height);
+          } catch (err) {
+            sheetReady[i] = 0;
+            sheets[i] = null;
+            return;
+          }
+          sheets[i] = off;
+          sheetReady[i] = 1;
+          if (i === 0 && poster) poster.style.opacity = "0";
+          current = -1;
+          apply(progress());
+        };
+        img.onerror = function () { sheetReady[i] = 0; sheets[i] = null; };
+        img.src = sheetSrc(i);
+      }
+
+      loadSheet(0, true);
+      function loadRest() {
+        for (var i = 1; i < SHEETS; i++) loadSheet(i, false);
+      }
+      if ("requestIdleCallback" in window) requestIdleCallback(loadRest, { timeout: 500 });
+      else setTimeout(loadRest, 60);
+
+      function resizeCanvas() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var w = sticky.clientWidth;
+        var h = sticky.clientHeight;
+        canvas.width = Math.max(1, Math.round(w * dpr));
+        canvas.height = Math.max(1, Math.round(h * dpr));
+        canvas.style.width = w + "px";
+        canvas.style.height = h + "px";
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cover = window.matchMedia("(max-aspect-ratio: 3/4)").matches;
+        current = -1;
+      }
+
+      function progress() {
+        var pin = slam.offsetHeight - sticky.offsetHeight;
+        if (pin <= 0) return 0;
+        var scrolled = -slam.getBoundingClientRect().top;
+        if (scrolled <= 0) return 0;
+        if (scrolled >= pin) return 1;
+        return scrolled / pin;
+      }
+
+      function nearestLoaded(idx) {
+        var s = Math.floor(idx / COLS);
+        if (sheetReady[s]) return idx;
+        for (var d = 1; d < FRAME_COUNT; d++) {
+          var a = idx - d, b = idx + d;
+          if (a >= 0 && sheetReady[Math.floor(a / COLS)]) return a;
+          if (b < FRAME_COUNT && sheetReady[Math.floor(b / COLS)]) return b;
+        }
+        return -1;
+      }
+
+      function draw(idx) {
+        var si = Math.floor(idx / COLS);
+        var img = sheets[si];
+        if (!img || !sheetReady[si]) return false;
+        var col = idx % COLS;
+        var w = sticky.clientWidth;
+        var h = sticky.clientHeight;
+        var scale = cover ? Math.max(w / FRAME_SIZE, h / FRAME_SIZE) : Math.min(w / FRAME_SIZE, h / FRAME_SIZE);
+        var dw = FRAME_SIZE * scale;
+        var dh = FRAME_SIZE * scale;
+        var dx = (w - dw) / 2;
+        var dy = (h - dh) / 2;
+        ctx.fillStyle = "#05070c";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, col * FRAME_SIZE, 0, FRAME_SIZE, FRAME_SIZE, dx, dy, dw, dh);
+        return true;
+      }
+
+      function apply(p) {
+        var idx = Math.round(p * (FRAME_COUNT - 1));
+        if (idx < 0) idx = 0;
+        if (idx > FRAME_COUNT - 1) idx = FRAME_COUNT - 1;
+        var use = nearestLoaded(idx);
+        if (use >= 0 && use !== current) {
+          if (draw(use)) current = use;
+        }
+        if (ui) {
+          ui.style.opacity = p < 0.07 ? "1" : String(Math.max(0, 1 - (p - 0.07) / 0.12));
+        }
+        if (cheese) {
+          cheese.style.opacity = String(p < 0.88 ? 0 : Math.min(1, (p - 0.88) / 0.11));
+        }
+        if (stage) {
+          if (p > 0.50 && p < 0.66) {
+            var amp = p < 0.58 ? 8 : 4;
+            stage.style.transform = "translate(" + ((Math.random() - 0.5) * amp) + "px," + ((Math.random() - 0.5) * amp) + "px)";
+          } else {
+            stage.style.transform = "";
+          }
+        }
+      }
+
+      function onScroll() {
+        if (raf) return;
+        raf = requestAnimationFrame(function () {
+          raf = 0;
+          apply(progress());
+        });
+      }
+
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", function () {
+        resizeCanvas();
+        onScroll();
+      }, { passive: true });
+      if (window.visualViewport) {
+        visualViewport.addEventListener("scroll", onScroll, { passive: true });
+        visualViewport.addEventListener("resize", onScroll, { passive: true });
+      }
+      document.addEventListener("visibilitychange", onScroll);
+
+      resizeCanvas();
+      apply(0);
+      window.__slam = {
+        progress: progress,
+        frame: function () { return current; },
+        count: FRAME_COUNT,
+        readySheets: function () { return Array.prototype.slice.call(sheetReady).reduce(function (n, v) { return n + v; }, 0); }
+      };
+    })();
+  </script>
+</body>
+</html>

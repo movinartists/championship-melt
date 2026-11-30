@@ -1034,7 +1034,8 @@
       var FRAME_COUNT = 80;
       var COLS = 8;
       var FRAME_SIZE = 512;
-      var SHEETS = 10;
+      var SHEETS = 5;
+      var IMPACT_FRAME = 39;
 
       var slam = document.getElementById("slam");
       var sticky = slam.querySelector(".slam-sticky");
@@ -1154,18 +1155,404 @@
       function nearestLoaded(idx) {
         var s = Math.floor(idx / COLS);
         if (sheetReady[s]) return idx;
-        for (var d = 1; d < FRAME_COUNT; d++) {
+        for (var d = 1; d <= IMPACT_FRAME; d++) {
           var a = idx - d, b = idx + d;
           if (a >= 0 && sheetReady[Math.floor(a / COLS)]) return a;
-          if (b < FRAME_COUNT && sheetReady[Math.floor(b / COLS)]) return b;
+          if (b <= IMPACT_FRAME && sheetReady[Math.floor(b / COLS)]) return b;
         }
         return -1;
       }
 
-      function draw(idx) {
+/* Cheese-only impact splash. Deterministic in `sp` (0 = impact, 1 = full fill).
+   Drawn in 512x512 sprite-frame space, then a viewport veil for the final fill. */
+(function (global) {
+  var IMPACT_X = 261;
+  var IMPACT_Y = 336;
+
+  function clamp(t, a, b) { return t < a ? a : t > b ? b : t; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeOut2(t) { return 1 - (1 - t) * (1 - t); }
+  function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function blobPath(ctx, x, y, rx, ry, rot, wobble, seed, steps) {
+    steps = steps || 20;
+    ctx.beginPath();
+    var cs = Math.cos(rot), sn = Math.sin(rot);
+    for (var i = 0; i <= steps; i++) {
+      var th = (i / steps) * Math.PI * 2;
+      var n = 1 + wobble * Math.sin(th * 3 + seed) + wobble * 0.4 * Math.sin(th * 5 + seed * 1.7);
+      var px = Math.cos(th) * rx * n;
+      var py = Math.sin(th) * ry * n;
+      var X = x + px * cs - py * sn;
+      var Y = y + px * sn + py * cs;
+      if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+    }
+    ctx.closePath();
+  }
+
+  function dripPath(ctx, x, y, w, len) {
+    if (len < 2 || w < 0.5) return;
+    var bulb = Math.min(w * 1.15, len * 0.22);
+    ctx.beginPath();
+    ctx.moveTo(x - w, y);
+    ctx.bezierCurveTo(x - w * 0.7, y + len * 0.35, x - bulb * 0.35, y + len - bulb * 1.1, x - bulb, y + len - bulb);
+    ctx.quadraticCurveTo(x - bulb, y + len + bulb * 0.15, x, y + len);
+    ctx.quadraticCurveTo(x + bulb, y + len + bulb * 0.15, x + bulb, y + len - bulb);
+    ctx.bezierCurveTo(x + bulb * 0.35, y + len - bulb * 1.1, x + w * 0.7, y + len * 0.35, x + w, y);
+    ctx.closePath();
+  }
+
+  function ribbon(ctx, x0, y0, x1, y1, sag, thick, color, hi) {
+    var mx = (x0 + x1) / 2;
+    var my = Math.max(y0, y1) + sag;
+    var dx = x1 - x0, dy = y1 - y0;
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var nx = -dy / len, ny = dx / len;
+    var t0 = thick, t1 = Math.max(1.4, thick * 0.28), t2 = thick * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x0 + nx * t0, y0 + ny * t0);
+    ctx.quadraticCurveTo(mx + nx * t1, my + ny * t1, x1 + nx * t2, y1 + ny * t2);
+    ctx.arc(x1, y1, t2, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
+    ctx.quadraticCurveTo(mx - nx * t1, my - ny * t1, x0 - nx * t0, y0 - ny * t0);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    if (hi && thick > 4) {
+      ctx.beginPath();
+      ctx.moveTo(x0 + nx * t0 * 0.3, y0 + ny * t0 * 0.3);
+      ctx.quadraticCurveTo(mx + nx * t1 * 0.2, my + ny * t1 * 0.2, x1 + nx * t2 * 0.25, y1 + ny * t2 * 0.25);
+      ctx.strokeStyle = hi;
+      ctx.globalAlpha = 0.4;
+      ctx.lineWidth = Math.max(1.2, thick * 0.2);
+      ctx.lineCap = "round";
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  var LOBES = [];
+  var DROPS = [];
+  var STRANDS = [];
+  var HANG = [];
+  (function init() {
+    var rng = mulberry32(0xC4EE5E);
+    var i, ang;
+    // Rounded overlapping lobes — a splat, not a star.
+    var n = 11;
+    for (i = 0; i < n; i++) {
+      ang = (Math.PI * 2 * i) / n + (rng() - 0.5) * 0.28;
+      LOBES.push({
+        a: ang,
+        // slightly larger to the sides and up; shorter straight down
+        reach: 48 + rng() * 58 + (Math.sin(ang) < 0 ? 22 : 0),
+        size: 28 + rng() * 30,
+        wobble: 0.12 + rng() * 0.16,
+        seed: rng() * 10,
+        delay: rng() * 0.05,
+        fill: i % 3 === 0 ? "#e8a322" : i % 3 === 1 ? "#f1b73f" : "#ffc94a",
+        drip: rng() > 0.28,
+        dripLen: 28 + rng() * 70,
+        dripW: 5 + rng() * 6
+      });
+    }
+    // A few mid-size secondary gobs
+    for (i = 0; i < 7; i++) {
+      ang = rng() * Math.PI * 2;
+      LOBES.push({
+        a: ang,
+        reach: 78 + rng() * 70,
+        size: 16 + rng() * 18,
+        wobble: 0.16 + rng() * 0.14,
+        seed: rng() * 10,
+        delay: 0.04 + rng() * 0.1,
+        fill: rng() > 0.5 ? "#ffd056" : "#f1b73f",
+        drip: rng() > 0.5,
+        dripLen: 16 + rng() * 40,
+        dripW: 3.5 + rng() * 4
+      });
+    }
+    for (i = 0; i < 14; i++) {
+      ang = rng() * Math.PI * 2;
+      DROPS.push({
+        a: ang,
+        speed: 70 + rng() * 180,
+        size: 5 + rng() * 9,
+        delay: 0.06 + rng() * 0.2,
+        fill: i % 2 ? "#f1b73f" : "#ffd056"
+      });
+    }
+    for (i = 0; i < 7; i++) {
+      STRANDS.push({
+        lobe: i, // attach to primary lobes
+        sag: 28 + rng() * 55,
+        thick: 7 + rng() * 8,
+        delay: rng() * 0.06
+      });
+    }
+    // Long hanging drips that grow with the fill (screen-bottom + from the mass)
+    for (i = 0; i < 10; i++) {
+      HANG.push({
+        xOff: (i - 4.5) * 28 + (rng() - 0.5) * 14,
+        w: 6 + rng() * 9,
+        len: 36 + rng() * 80,
+        delay: 0.18 + rng() * 0.35
+      });
+    }
+  })();
+
+  function cheeseGradient(ctx, x, y, r, inner) {
+    var g = ctx.createRadialGradient(x - r * 0.18, y - r * 0.22, r * 0.05, x, y, r);
+    g.addColorStop(0, inner || "#ffe9a0");
+    g.addColorStop(0.35, "#f1b73f");
+    g.addColorStop(0.78, "#e09418");
+    g.addColorStop(1, "#c47a0e");
+    return g;
+  }
+
+  function drawSplash(ctx, sp, viewW, viewH, dx, dy, dw, dh) {
+    sp = clamp(sp, 0, 1);
+    var ix = IMPACT_X, iy = IMPACT_Y;
+    if (typeof dx !== "number") { dx = 0; dy = 0; dw = 512; dh = 512; }
+    if (typeof viewW !== "number") { viewW = dw; viewH = dh; }
+    ctx.save();
+    ctx.translate(dx, dy);
+    ctx.scale(dw / 512, dh / 512);
+
+    // Shockwave rings
+    function ring(start, dur, r0, r1, width, alpha) {
+      var t = clamp((sp - start) / dur, 0, 1);
+      if (t <= 0 || t >= 1) return;
+      var r = lerp(r0, r1, easeOut(t));
+      var a = alpha * (1 - t) * (t < 0.1 ? t / 0.1 : 1);
+      ctx.beginPath();
+      ctx.arc(ix, iy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,243,196," + a + ")";
+      ctx.lineWidth = width * (1 - t * 0.65);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(ix, iy, Math.max(2, r - width * 0.35), 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(241,183,63," + (a * 0.55) + ")";
+      ctx.lineWidth = width * 0.4 * (1 - t * 0.65);
+      ctx.stroke();
+    }
+    ring(0, 0.32, 16, 250, 13, 0.95);
+    ring(0.05, 0.4, 10, 330, 7, 0.65);
+
+    // Impact flash
+    var flash = 0;
+    if (sp < 0.16) flash = sp < 0.035 ? 1 : 1 - (sp - 0.035) / 0.125;
+    if (flash > 0) {
+      var fg = ctx.createRadialGradient(ix, iy, 0, ix, iy, 170);
+      fg.addColorStop(0, "rgba(255,255,255," + (0.9 * flash) + ")");
+      fg.addColorStop(0.2, "rgba(255,243,196," + (0.65 * flash) + ")");
+      fg.addColorStop(0.5, "rgba(241,183,63," + (0.3 * flash) + ")");
+      fg.addColorStop(1, "rgba(241,183,63,0)");
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(ix, iy, 170, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Spreading goo pool under / around the sandwich
+    var poolT = easeOut2(clamp(sp / 0.6, 0, 1));
+    if (poolT > 0) {
+      blobPath(ctx, ix, iy + 46, 48 + 170 * poolT, 14 + 32 * poolT, 0, 0.1, 2.1, 24);
+      ctx.fillStyle = "rgba(196,122,14,0.5)";
+      ctx.fill();
+      blobPath(ctx, ix, iy + 42, 42 + 155 * poolT, 12 + 26 * poolT, 0, 0.1, 2.1, 24);
+      ctx.fillStyle = cheeseGradient(ctx, ix, iy + 30, 80 + 100 * poolT);
+      ctx.fill();
+    }
+
+    // Central molten mass (keeps the champ readable early)
+    var coreT = easeOut(clamp(sp / 0.35, 0, 1));
+    var coreR = 24 + 86 * coreT;
+    if (coreT > 0) {
+      blobPath(ctx, ix, iy + 8, coreR * 1.15, coreR * 0.95, 0, 0.14, 1.1, 22);
+      ctx.fillStyle = cheeseGradient(ctx, ix, iy, coreR * 1.2);
+      ctx.globalAlpha = 0.55 + 0.45 * coreT;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // Stretchy goo strands to primary lobes
+    var i, L, lt, et, dist, bx, by, size;
+    for (i = 0; i < STRANDS.length; i++) {
+      var s = STRANDS[i];
+      L = LOBES[s.lobe];
+      if (!L) continue;
+      lt = clamp((sp - Math.max(s.delay, L.delay)) / 0.5, 0, 1);
+      if (lt <= 0.05) continue;
+      et = easeOut(lt);
+      dist = L.reach * et;
+      bx = ix + Math.cos(L.a) * dist;
+      by = iy + Math.sin(L.a) * dist;
+      var sag = s.sag * et * (0.55 + 0.8 * sp);
+      ctx.globalAlpha = clamp((lt - 0.05) / 0.12, 0, 0.95) * (sp < 0.8 ? 1 : 1 - (sp - 0.8) / 0.2);
+      ribbon(ctx, ix, iy + 10, bx, by, sag, s.thick * (1 - et * 0.25), "#f1b73f", "#fff3c4");
+      ctx.globalAlpha = 1;
+    }
+
+    // Rounded overlapping lobes (the splat)
+    for (i = 0; i < LOBES.length; i++) {
+      L = LOBES[i];
+      lt = clamp((sp - L.delay) / 0.48, 0, 1);
+      if (lt <= 0) continue;
+      et = easeOut(lt);
+      dist = L.reach * et;
+      bx = ix + Math.cos(L.a) * dist;
+      by = iy + Math.sin(L.a) * dist;
+      size = L.size * (0.4 + 0.7 * et);
+      ctx.globalAlpha = clamp(lt / 0.1, 0, 1);
+      blobPath(ctx, bx, by, size + 2, size * 0.86 + 2, L.a * 0.15, L.wobble, L.seed, 20);
+      ctx.fillStyle = "#c47a0e";
+      ctx.fill();
+      blobPath(ctx, bx, by, size, size * 0.86, L.a * 0.15, L.wobble, L.seed, 20);
+      ctx.fillStyle = cheeseGradient(ctx, bx - size * 0.2, by - size * 0.25, size);
+      ctx.fill();
+      // specular highlight (round)
+      ctx.beginPath();
+      ctx.ellipse(bx - size * 0.28, by - size * 0.32, size * 0.28, size * 0.16, -0.5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.28)";
+      ctx.fill();
+      if (L.drip && et > 0.3 && by >= iy - 8) {
+        var dl = L.dripLen * clamp((et - 0.3) / 0.7, 0, 1) * (0.55 + 0.7 * sp);
+        dripPath(ctx, bx, by + size * 0.45, L.dripW, dl);
+        ctx.fillStyle = L.fill;
+        ctx.fill();
+        // drip highlight
+        ctx.beginPath();
+        ctx.ellipse(bx - L.dripW * 0.2, by + size * 0.45 + dl * 0.35, L.dripW * 0.25, dl * 0.12, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,233,160,0.35)";
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Unifying molten body so gobs read as one splash, not a pile
+    var unify = easeOut(clamp((sp - 0.06) / 0.4, 0, 1));
+    if (unify > 0) {
+      blobPath(ctx, ix, iy + 12, 36 + 150 * unify, 30 + 118 * unify, 0, 0.1, 4.1, 28);
+      ctx.globalAlpha = 0.55 * unify;
+      ctx.fillStyle = cheeseGradient(ctx, ix, iy, 80 + 80 * unify);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // Loose droplets — round / teardrop only
+    for (i = 0; i < DROPS.length; i++) {
+      var d = DROPS[i];
+      lt = clamp((sp - d.delay) / 0.52, 0, 1);
+      if (lt <= 0) continue;
+      var dt = easeOut(lt);
+      bx = ix + Math.cos(d.a) * d.speed * dt;
+      by = iy + Math.sin(d.a) * d.speed * dt + 22 * dt * dt;
+      ctx.globalAlpha = clamp(lt / 0.1, 0, 0.95) * (sp < 0.88 ? 1 : 1 - (sp - 0.88) / 0.12);
+      dripPath(ctx, bx, by - d.size, d.size * 0.55, d.size * 2.1);
+      ctx.fillStyle = "#c47a0e";
+      ctx.fill();
+      dripPath(ctx, bx, by - d.size, d.size * 0.48, d.size * 1.95);
+      ctx.fillStyle = d.fill;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // Drips hanging off the growing mass
+    for (i = 0; i < HANG.length; i++) {
+      var h = HANG[i];
+      lt = clamp((sp - h.delay) / 0.5, 0, 1);
+      if (lt <= 0) continue;
+      dripPath(ctx, ix + h.xOff, iy + 36 + 30 * poolT, h.w, h.len * easeOut(lt));
+      ctx.fillStyle = "#f1b73f";
+      ctx.fill();
+    }
+
+    // Expanding organic fill (still in frame space, mid-to-late)
+    var fillT = clamp((sp - 0.40) / 0.40, 0, 1);
+    if (fillT > 0) {
+      var fillR = lerp(70, 520, easeInOut(fillT));
+      blobPath(ctx, ix, iy + 8, fillR, fillR * 0.95, 0, 0.07, 3.2, 36);
+      ctx.globalAlpha = clamp(fillT * 1.35, 0, 1);
+      ctx.fillStyle = cheeseGradient(ctx, ix, iy - fillR * 0.1, fillR, "#ffd056");
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+
+    // Viewport veil + bottom drips so the pin fills edge-to-edge
+    if (typeof viewW === "number") {
+      var coverT = clamp((sp - 0.62) / 0.28, 0, 1);
+      if (coverT > 0) {
+        var cx = dx + ix * (dw / 512);
+        var cy = dy + iy * (dh / 512);
+        var maxR = Math.hypot(Math.max(cx, viewW - cx), Math.max(cy, viewH - cy)) + 60;
+        var vr = lerp(Math.max(dw, dh) * 0.2, maxR, easeInOut(coverT));
+        ctx.save();
+        ctx.beginPath();
+        var steps = 52;
+        for (var k = 0; k <= steps; k++) {
+          var th = (k / steps) * Math.PI * 2;
+          var nrm = 1 + 0.05 * Math.sin(th * 5 + 1.4) + 0.03 * Math.sin(th * 9);
+          var X = cx + Math.cos(th) * vr * nrm;
+          var Y = cy + Math.sin(th) * vr * nrm;
+          if (k === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+        }
+        ctx.closePath();
+        ctx.globalAlpha = clamp(coverT * 1.2, 0, 1);
+        ctx.fillStyle = "#f1b73f";
+        ctx.fill();
+        // glossy bubbles (round)
+        if (coverT > 0.25) {
+          var rng = mulberry32(0xB0B5);
+          var ba = 0.2 * clamp((coverT - 0.25) / 0.45, 0, 1);
+          for (var bi = 0; bi < 16; bi++) {
+            var br = 7 + rng() * 16;
+            var bang = rng() * Math.PI * 2;
+            var bd = rng() * vr * 0.55;
+            ctx.beginPath();
+            ctx.ellipse(cx + Math.cos(bang) * bd, cy + Math.sin(bang) * bd, br, br * (0.65 + rng() * 0.3), rng, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(255,243,196," + ba + ")";
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+        if (coverT > 0.5) {
+          var dripT = clamp((coverT - 0.5) / 0.4, 0, 1);
+          var rng2 = mulberry32(0xD21);
+          for (var di = 0; di < 13; di++) {
+            var dxp = ((di + 0.5) / 13) * viewW + (rng2() - 0.5) * 18;
+            var dl = (18 + rng2() * 88) * dripT;
+            var dw2 = 6 + rng2() * 10;
+            dripPath(ctx, dxp, viewH - 6, dw2, dl);
+            ctx.fillStyle = "#f1b73f";
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  global.drawCheeseSplash = drawSplash;
+  global.CHEESE_IMPACT = { x: IMPACT_X, y: IMPACT_Y };
+})(typeof window !== "undefined" ? window : globalThis);
+
+
+            function draw(idx, p) {
         var si = Math.floor(idx / COLS);
         var img = sheets[si];
-        if (!img || !sheetReady[si]) return false;
+        if (!img || !sheetReady[si] || img === "loading") return false;
         var col = idx % COLS;
         var w = sticky.clientWidth;
         var h = sticky.clientHeight;
@@ -1177,26 +1564,34 @@
         ctx.fillStyle = "#05070c";
         ctx.fillRect(0, 0, w, h);
         ctx.drawImage(img, col * FRAME_SIZE, 0, FRAME_SIZE, FRAME_SIZE, dx, dy, dw, dh);
+        var impactP = IMPACT_FRAME / (FRAME_COUNT - 1);
+        var sp = p <= impactP ? 0 : (p - impactP) / (1 - impactP);
+        if (p >= impactP) {
+          drawCheeseSplash(ctx, sp, w, h, dx, dy, dw, dh);
+        }
         return true;
       }
 
       function apply(p) {
-        var idx = Math.round(p * (FRAME_COUNT - 1));
-        if (idx < 0) idx = 0;
-        if (idx > FRAME_COUNT - 1) idx = FRAME_COUNT - 1;
+        var raw = Math.round(p * (FRAME_COUNT - 1));
+        if (raw < 0) raw = 0;
+        if (raw > FRAME_COUNT - 1) raw = FRAME_COUNT - 1;
+        var idx = raw > IMPACT_FRAME ? IMPACT_FRAME : raw;
         var use = nearestLoaded(idx);
-        if (use >= 0 && use !== current) {
-          if (draw(use)) current = use;
+        var impactP = IMPACT_FRAME / (FRAME_COUNT - 1);
+        var sp = p <= impactP ? 0 : (p - impactP) / (1 - impactP);
+        if (use >= 0) {
+          if (draw(use, p)) current = use;
         }
         if (ui) {
           ui.style.opacity = p < 0.07 ? "1" : String(Math.max(0, 1 - (p - 0.07) / 0.12));
         }
         if (cheese) {
-          cheese.style.opacity = String(p < 0.88 ? 0 : Math.min(1, (p - 0.88) / 0.11));
+          cheese.style.opacity = String(sp < 0.82 ? 0 : Math.min(1, (sp - 0.82) / 0.14));
         }
         if (stage) {
-          if (p > 0.50 && p < 0.66) {
-            var amp = p < 0.58 ? 8 : 4;
+          if (sp > 0 && sp < 0.28) {
+            var amp = sp < 0.12 ? 9 : 4;
             stage.style.transform = "translate(" + ((Math.random() - 0.5) * amp) + "px," + ((Math.random() - 0.5) * amp) + "px)";
           } else {
             stage.style.transform = "";
@@ -1229,6 +1624,12 @@
         progress: progress,
         frame: function () { return current; },
         count: FRAME_COUNT,
+        impactFrame: IMPACT_FRAME,
+        splash: function () {
+          var p = progress();
+          var impactP = IMPACT_FRAME / (FRAME_COUNT - 1);
+          return p <= impactP ? 0 : (p - impactP) / (1 - impactP);
+        },
         readySheets: function () { return Array.prototype.slice.call(sheetReady).reduce(function (n, v) { return n + v; }, 0); }
       };
     })();
